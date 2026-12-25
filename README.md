@@ -1,5 +1,7 @@
 # Arcade Agent — Architecture Drift (GitHub Action)
 
+[![Change Atlas](https://github-atlas.com/badge/openai/codex.svg)](https://github-atlas.com/contribute.html?utm_source=github)
+
 > One PR comment, deterministic: what changed in your architecture, not just your lines.
 
 Powered by [arcade-agent](https://github.com/arcade-agent/arcade-agent). MIT.
@@ -56,3 +58,7 @@ Your PR diff tells reviewers *what* changed. This tells them *whether the archit
 ## Marketplace
 
 Published on the GitHub Marketplace under **Code quality**. Maintained as a thin, version-pinned wrapper over [`arcade-agent/arcade-agent/actions/analyze`](https://github.com/arcade-agent/arcade-agent/tree/main/actions/analyze); all analysis logic lives upstream.
+
+## Change Atlas BYO-Compute (Zero-Secret OIDC)
+
+Looking for hosted architecture X-rays, Big-O blast radius, and cross-repo comparison alongside PR drift reports? Index your public repository using zero-secret GitHub Actions OIDC (`id-token: write`, read-only `contents: read`) at **[Change Atlas Contribute](https://github-atlas.com/contribute.html?utm_source=github)** · Client configs & OIDC workflow template: [`AIKitLLC/github-atlas`](https://github.com/AIKitLLC/github-atlas).
