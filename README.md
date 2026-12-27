@@ -2,6 +2,8 @@
 
 [![Change Atlas](https://github-atlas.com/badge/openai/codex.svg)](https://github-atlas.com/contribute.html?utm_source=github)
 
+> **Onboard via your AI agent:** Feed [`https://github-atlas.com/onboard.md`](https://github-atlas.com/onboard.md) into Claude Code, Codex, Cursor, or ChatGPT — it routes you straight to the right PR drift check, badge, or zero-secret Action YAML.
+
 > One PR comment, deterministic: what changed in your architecture, not just your lines.
 
 Powered by [arcade-agent](https://github.com/arcade-agent/arcade-agent). MIT.
