@@ -89,11 +89,17 @@ def main() -> int:
         print("::warning::GITHUB_STEP_SUMMARY is not set; skipping architecture summary.")
         return 0
     lines: list[str] = []
+    path: Path | None = None
     try:
         path = find_results()
         if path is not None:
             lines = build(json.loads(path.read_text(encoding="utf-8")))
             lines.append("")
+        else:
+            print(
+                "::warning::No arcade_analysis_results.json found; "
+                "writing architecture credit footer only."
+            )
     except Exception as exc:  # report-only
         print(f"::warning::Could not render architecture summary: {exc}")
         lines = []
@@ -101,6 +107,8 @@ def main() -> int:
     try:
         with open(summary, "a", encoding="utf-8") as fh:
             fh.write("\n".join(lines) + "\n")
+        if path is not None:
+            print(f"Wrote architecture summary from {path} to GITHUB_STEP_SUMMARY.")
     except Exception as exc:  # report-only
         print(f"::warning::Could not write GITHUB_STEP_SUMMARY: {exc}")
     return 0
