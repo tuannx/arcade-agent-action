@@ -27,7 +27,7 @@ jobs:
   architecture:
     runs-on: ubuntu-latest
     steps:
-      - uses: tuannx/arcade-agent-action@<commit-sha> # v1.1.0
+      - uses: tuannx/arcade-agent-action@6239f1c9a46acdaa37034845008555f972b2c7b6 # v1.1.0
         with:
           # Optional: java, python, typescript, c, go, kotlin, rust, multi (blank = auto-detect)
           language: ""
@@ -69,7 +69,7 @@ jobs:
       actions: read         # needed to download prior baseline artifacts
       pull-requests: write  # only needed when comment-pr is true
     steps:
-      - uses: tuannx/arcade-agent-action@<commit-sha> # v1.1.0
+      - uses: tuannx/arcade-agent-action@6239f1c9a46acdaa37034845008555f972b2c7b6 # v1.1.0
         with:
           upload-artifacts: "true"
           store-baseline-on-push: "true"
