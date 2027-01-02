@@ -6,14 +6,22 @@ branding:
   color: blue
 
 inputs:
-  arcade-agent-version:
+  package-version:
     description: Released arcade-agent package version to install.
     required: false
-    default: "0.4.2"
+    default: "0.4.1"
+  arcade-agent-version:
+    description: Deprecated alias for package-version (overrides package-version when set).
+    required: false
+    default: ""
   python-version:
     description: Python version used for analysis.
     required: false
     default: "3.12"
+  checkout:
+    description: Whether to check out the caller repository before analysis.
+    required: false
+    default: "true"
   source-path:
     description: Path to project root for analysis, relative to the workspace.
     required: false
@@ -22,19 +30,66 @@ inputs:
     description: Language override (java, python, typescript, c, go, kotlin, rust, multi).
     required: false
     default: ""
+  languages:
+    description: Optional comma-separated polyglot languages (e.g. java,kotlin).
+    required: false
+    default: ""
+  exclude-dirs:
+    description: Optional comma-separated project-relative directories to exclude.
+    required: false
+    default: ""
   exclude-tests:
     description: Apply the built-in test/vendor/build exclusion policy.
     required: false
     default: "true"
+  repo-name:
+    description: Optional repository name override for reports.
+    required: false
+    default: ""
+  comment-pr:
+    description: Post or update a PR comment (requires pull-requests write permission).
+    required: false
+    default: "false"
+  upload-artifacts:
+    description: Upload HTML and JSON analysis artifacts.
+    required: false
+    default: "false"
+  store-baseline-on-push:
+    description: Store baseline artifact on pushes to the baseline branch.
+    required: false
+    default: "false"
+  run-secondary-analyses:
+    description: Whether to run ACDC and exploratory WCA secondary analyses.
+    required: false
+    default: "false"
+  baseline-branch:
+    description: Branch used for baseline artifacts. Defaults to the repository default branch.
+    required: false
+    default: ""
 
 runs:
   using: composite
   steps:
-    - uses: arcade-agent/arcade-agent/actions/analyze@v0.4.2
+    - name: Run arcade-agent architecture analysis
+      uses: arcade-agent/arcade-agent/actions/analyze@2fde72bcf6cd1f861b8f25b09c0a1d7bc83b820d # v0.4.1
       with:
-        arcade-agent-version: ${{ inputs.arcade-agent-version }}
+        arcade-agent-version: ${{ inputs.arcade-agent-version || inputs.package-version }}
         python-version: ${{ inputs.python-version }}
+        checkout: ${{ inputs.checkout }}
         source-path: ${{ inputs.source-path }}
         language: ${{ inputs.language }}
+        languages: ${{ inputs.languages }}
+        exclude-dirs: ${{ inputs.exclude-dirs }}
         exclude-tests: ${{ inputs.exclude-tests }}
-        checkout: "false"
+        repo-name: ${{ inputs.repo-name }}
+        post-pr-comment: ${{ inputs.comment-pr }}
+        upload-artifacts: ${{ inputs.upload-artifacts }}
+        store-baseline-on-push: ${{ inputs.store-baseline-on-push }}
+        run-secondary-analyses: ${{ inputs.run-secondary-analyses }}
+        baseline-branch: ${{ inputs.baseline-branch }}
+
+    - name: Write architecture report to job summary
+      if: always()
+      continue-on-error: true
+      shell: bash
+      run: python3 "${{ github.action_path }}/scripts/architecture-summary.py" || true

@@ -1,66 +1,87 @@
-# Arcade Agent — Architecture Drift (GitHub Action)
+# arcade-agent-action
 
-[![Change Atlas](https://github-atlas.com/badge/openai/codex.svg)](https://github-atlas.com/contribute.html?utm_source=github)
+Deterministic software architecture analysis in your GitHub Actions job summary — components, entities, edges, RCI cohesion, and architectural smells on every pull request.
 
-> **Onboard via your AI agent:** Feed [`https://github-atlas.com/onboard.md`](https://github-atlas.com/onboard.md) into Claude Code, Codex, Cursor, or ChatGPT — it routes you straight to the right PR drift check, badge, or zero-secret Action YAML.
+- **Read-only by default:** works with `permissions: contents: read` — no secrets, no `pull_request_target`.
+- **Subtle by default:** writes a compact report to the GitHub Actions job summary instead of posting PR comments.
+- **Drop-in:** checks out your repository automatically and pins the upstream [`arcade-agent`](https://github.com/arcade-agent/arcade-agent) action by full commit SHA.
+- **Report-only summary:** the job summary step never fails your build.
 
-> One PR comment, deterministic: what changed in your architecture, not just your lines.
+## Job summary preview
 
-Powered by [arcade-agent](https://github.com/arcade-agent/arcade-agent). MIT.
+![Architecture report job summary](docs/job-summary.png)
 
-## What you get
-
-| On | You see |
-|---|---|
-| Every PR | A single updated comment: components added/removed/renamed, new or resolved smells, metric deltas (entities, edges, RCI) |
-| Every merge to default branch | A fresh baseline artifact, versioned, so the next PR compares against real main |
-
-One comment per PR, updated in place — never spam. Fork PRs are skipped (GitHub gives no write token there). Informational by default: no merge threshold imposed.
-
-## Quick start (2 minutes, 0 dependencies)
+## Minimal usage
 
 ```yaml
-# .github/workflows/arch-drift.yml
-name: Architecture drift
+# .github/workflows/architecture.yml
+name: Architecture
+
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
-  push:
-    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  drift:
+  architecture:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: tuannx/arcade-agent-action@v1
+      - uses: tuannx/arcade-agent-action@<commit-sha> # v1.1.0
         with:
-          language: java   # or python, typescript, c, go, kotlin, rust, multi — blank = auto
+          # Optional: java, python, typescript, c, go, kotlin, rust, multi (blank = auto-detect)
+          language: ""
 ```
 
-That's it. The action installs released `arcade-agent` from PyPI (no repo checkout of arcade-agent itself), runs the analysis, uploads the HTML report as an artifact, and posts the comment.
+No separate `actions/checkout` step is required (`checkout` defaults to `true`). If your job already checks out the repository earlier, pass `checkout: "false"`.
 
 ## Inputs
 
-| Input | Default | Meaning |
+| Input | Default | Description |
 |---|---|---|
-| `arcade-agent-version` | `0.4.2` | Released arcade-agent version to install |
-| `python-version` | `3.12` | Python for the analysis runner |
-| `source-path` | `.` | Project root, relative to workspace |
-| `language` | `` | Language override; blank = auto-detect |
-| `exclude-tests` | `true` | Built-in test/vendor/build exclusion policy |
+| `package-version` | `0.4.1` | Released `arcade-agent` PyPI package version to install |
+| `python-version` | `3.12` | Python version used for analysis |
+| `checkout` | `true` | Check out the caller repository before analysis |
+| `source-path` | `.` | Project root to analyze, relative to the workspace |
+| `language` | `""` | Language override (`java`, `python`, `typescript`, `c`, `go`, `kotlin`, `rust`, `multi`); blank auto-detects |
+| `languages` | `""` | Comma-separated polyglot languages (e.g. `java,kotlin`) |
+| `exclude-dirs` | `""` | Comma-separated project-relative directories to exclude |
+| `exclude-tests` | `true` | Apply the built-in test/vendor/build exclusion policy |
+| `repo-name` | `""` | Optional repository name override for reports |
+| `comment-pr` | `false` | Post or update a single PR comment (requires `pull-requests: write`) |
+| `upload-artifacts` | `false` | Upload HTML and JSON analysis reports as workflow artifacts |
+| `store-baseline-on-push` | `false` | Store a baseline artifact on pushes to `baseline-branch` |
+| `run-secondary-analyses` | `false` | Also run ACDC and exploratory WCA secondary analyses |
+| `baseline-branch` | `""` | Branch used for baseline artifacts (defaults to the repository default branch) |
 
-## Positioning
+`arcade-agent-version` is still accepted as a deprecated alias for `package-version` for v1.0 compatibility.
 
-Your PR diff tells reviewers *what* changed. This tells them *whether the architecture moved*: a new cross-component edge, a dependency cycle, a component that doubled in size. Deterministic — same code, same report, every run. History lives in your repo's artifacts, not in a SaaS.
+## Optional: artifacts, baselines, and PR comments
 
-## Marketplace
+All write/extra outputs are off by default so the action runs cleanly with `contents: read`. Opt in as needed:
 
-Published on the GitHub Marketplace under **Code quality**. Maintained as a thin, version-pinned wrapper over [`arcade-agent/arcade-agent/actions/analyze`](https://github.com/arcade-agent/arcade-agent/tree/main/actions/analyze); all analysis logic lives upstream.
+```yaml
+jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read         # needed to download prior baseline artifacts
+      pull-requests: write  # only needed when comment-pr is true
+    steps:
+      - uses: tuannx/arcade-agent-action@<commit-sha> # v1.1.0
+        with:
+          upload-artifacts: "true"
+          store-baseline-on-push: "true"
+          comment-pr: "true"
+```
 
-## Change Atlas BYO-Compute (Zero-Secret OIDC)
+Fork pull requests never receive write tokens on `pull_request`, so PR commenting is automatically skipped on forked PRs.
 
-Looking for hosted architecture X-rays, Big-O blast radius, and cross-repo comparison alongside PR drift reports? Index your public repository using zero-secret GitHub Actions OIDC (`id-token: write`, read-only `contents: read`) at **[Change Atlas Contribute](https://github-atlas.com/contribute.html?utm_source=github)** · Client configs & OIDC workflow template: [`AIKitLLC/github-atlas`](https://github.com/AIKitLLC/github-atlas).
+## How it works
+
+This repository is a thin, SHA-pinned composite wrapper around [`arcade-agent/arcade-agent/actions/analyze`](https://github.com/arcade-agent/arcade-agent/tree/main/actions/analyze) (pinned to `2fde72bcf6cd1f861b8f25b09c0a1d7bc83b820d`, `v0.4.1`). After analysis completes, [`scripts/architecture-summary.py`](scripts/architecture-summary.py) reads `arcade_analysis_results.json` and appends the Markdown summary table and smell list to `$GITHUB_STEP_SUMMARY`.
+
+## License
+
+MIT. Powered by [arcade-agent](https://github.com/arcade-agent/arcade-agent).
